@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VidSnatch — محمّل الفيديوهات الحقيقي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080c14;--surface:#0d1421;--surface2:#111827;
+  --border:#1e2d45;--accent:#00d4ff;--accent2:#ff3d71;--accent3:#7b2fff;
+  --text:#e8f0fe;--muted:#5a7299;
+  --glow:0 0 40px rgba(0,212,255,.15);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Cairo',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 20% 10%,rgba(123,47,255,.12) 0%,transparent 60%),radial-gradient(ellipse 50% 50% at 80% 80%,rgba(0,212,255,.08) 0%,transparent 60%);pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(30,45,69,.35) 1px,transparent 1px),linear-gradient(90deg,rgba(30,45,69,.35) 1px,transparent 1px);background-size:60px 60px;pointer-events:none;z-index:0}
+
+nav{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:1.2rem 3rem;border-bottom:1px solid var(--border);backdrop-filter:blur(12px);background:rgba(8,12,20,.7)}
+.logo{font-family:'Space Mono',monospace;font-size:1.4rem;font-weight:700;color:var(--accent);letter-spacing:-1px;text-shadow:0 0 20px rgba(0,212,255,.5)}
+.logo span{color:var(--accent2)}
+.nav-badge{background:linear-gradient(135deg,var(--accent3),var(--accent));color:#fff;font-size:.7rem;padding:.3rem .8rem;border-radius:20px;font-weight:600;letter-spacing:1px}
+
+.hero{position:relative;z-index:5;text-align:center;padding:5rem 2rem 3rem}
+.hero-tag{display:inline-block;font-size:.75rem;letter-spacing:3px;text-transform:uppercase;color:var(--accent);border:1px solid rgba(0,212,255,.3);padding:.4rem 1.2rem;border-radius:20px;margin-bottom:1.5rem;background:rgba(0,212,255,.05);animation:fadeDown .6s ease both}
+h1{font-size:clamp(2.5rem,6vw,4.5rem);font-weight:900;line-height:1.1;margin-bottom:1rem;animation:fadeDown .7s ease both}
+h1 .hl{background:linear-gradient(135deg,var(--accent),var(--accent3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-sub{color:var(--muted);font-size:1.1rem;margin-bottom:3rem;animation:fadeDown .8s ease both}
+
+.platforms{display:flex;justify-content:center;flex-wrap:wrap;gap:.6rem;margin-bottom:2.5rem;animation:fadeDown .9s ease both}
+.platform-pill{display:flex;align-items:center;gap:.4rem;padding:.4rem 1rem;border-radius:20px;font-size:.8rem;font-weight:600;border:1px solid var(--border);background:var(--surface);transition:all .2s}
+.platform-pill:hover{border-color:var(--accent);background:rgba(0,212,255,.08);transform:translateY(-2px)}
+.platform-pill .dot{width:8px;height:8px;border-radius:50%}
+
+.input-card{position:relative;z-index:5;max-width:780px;margin:0 auto 4rem;padding:0 1.5rem;animation:fadeUp .7s ease .2s both}
+.input-wrapper{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:1.5rem;box-shadow:var(--glow),0 20px 60px rgba(0,0,0,.4);transition:border-color .3s,box-shadow .3s}
+.input-wrapper:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,212,255,.1),var(--glow),0 20px 60px rgba(0,0,0,.4)}
+
+.url-input-row{display:flex;gap:.8rem;margin-bottom:1rem}
+.url-input{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:.85rem 1.2rem;color:var(--text);font-family:'Space Mono',monospace;font-size:.85rem;outline:none;transition:border-color .2s;direction:ltr}
+.url-input::placeholder{color:var(--muted)}
+.url-input:focus{border-color:rgba(0,212,255,.5)}
+
+.paste-btn{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:0 1.2rem;color:var(--muted);cursor:pointer;font-size:.8rem;font-family:'Cairo',sans-serif;transition:all .2s;white-space:nowrap}
+.paste-btn:hover{color:var(--accent);border-color:var(--accent);background:rgba(0,212,255,.07)}
+
+.analyze-btn{width:100%;background:linear-gradient(135deg,#0094b3,var(--accent3));border:none;border-radius:10px;padding:1rem;color:#fff;font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700;cursor:pointer;transition:all .25s;position:relative;overflow:hidden;letter-spacing:.5px}
+.analyze-btn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--accent),#7b2fff);opacity:0;transition:opacity .3s}
+.analyze-btn:hover::before{opacity:1}
+.analyze-btn span{position:relative;z-index:1}
+.analyze-btn:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(0,212,255,.25)}
+.analyze-btn:active{transform:translateY(0)}
+.analyze-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+.loading-state{display:none;text-align:center;padding:3rem 1rem;position:relative;z-index:5}
+.loading-state.visible{display:block}
+.spinner-ring{width:60px;height:60px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 1.5rem}
+.loading-text{color:var(--muted);font-size:.9rem;animation:pulse 1.5s ease infinite}
+.loading-steps{display:flex;justify-content:center;gap:2rem;margin-top:1.5rem;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--muted);transition:color .3s}
+.step.done{color:var(--accent)}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:background .3s}
+.step.done .step-dot{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* ── RESULTS ── */
+#results{position:relative;z-index:5;max-width:900px;margin:0 auto 4rem;padding:0 1.5rem}
+.result-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:wrap;gap:.8rem}
+.result-title{font-size:1.3rem;font-weight:700}
+.result-meta{color:var(--muted);font-size:.85rem}
+.download-all-btn{background:linear-gradient(135deg,var(--accent2),#c4185d);border:none;border-radius:8px;padding:.6rem 1.4rem;color:#fff;font-family:'Cairo',sans-serif;font-size:.85rem;font-weight:700;cursor:pointer;transition:all .2s}
+.download-all-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,61,113,.3)}
+.download-all-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+
+/* ── VIDEO CARD ── */
+.video-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:1rem;overflow:hidden;transition:border-color .3s,box-shadow .3s;animation:fadeUp .4s ease both}
+.video-card:hover{border-color:rgba(0,212,255,.3);box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.card-top{display:flex;gap:1rem;padding:1.2rem;align-items:flex-start}
+.thumb-wrap{position:relative;width:200px;min-width:200px;height:112px;border-radius:10px;overflow:hidden;background:var(--surface2);flex-shrink:0}
+.thumb-wrap img{width:100%;height:100%;object-fit:cover}
+.thumb-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:2.5rem}
+.duration-badge{position:absolute;bottom:5px;left:5px;background:rgba(0,0,0,.8);color:#fff;font-family:'Space Mono',monospace;font-size:.7rem;padding:2px 6px;border-radius:4px}
+.card-info{flex:1;min-width:0}
+.video-title{font-size:1rem;font-weight:700;margin-bottom:.5rem;line-height:1.5}
+.video-stats{display:flex;gap:1rem;color:var(--muted);font-size:.78rem;margin-bottom:.8rem;flex-wrap:wrap}
+.platform-tag{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .8rem;border-radius:6px;font-size:.72rem;font-weight:600}
+
+/* ── FORMATS ── */
+.formats-section{padding:0 1.2rem 1.2rem;border-top:1px solid var(--border)}
+.formats-tabs{display:flex;gap:.5rem;padding:.8rem 0;border-bottom:1px solid var(--border);margin-bottom:.8rem;overflow-x:auto}
+.fmt-tab{padding:.3rem .9rem;border-radius:6px;font-size:.78rem;font-weight:600;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap;font-family:'Cairo',sans-serif}
+.fmt-tab:hover{color:var(--text);background:var(--surface2)}
+.fmt-tab.active{color:var(--accent);border-color:var(--accent);background:rgba(0,212,255,.08)}
+
+.quality-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:.6rem}
+.quality-btn{display:flex;align-items:center;justify-content:space-between;padding:.65rem 1rem;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Cairo',sans-serif;font-size:.82rem;cursor:pointer;transition:all .2s;text-align:right}
+.quality-btn:hover{border-color:var(--accent);background:rgba(0,212,255,.07);transform:translateY(-1px)}
+.quality-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.q-label{font-weight:700}
+.q-size{color:var(--muted);font-size:.7rem;font-family:'Space Mono',monospace;margin-top:2px}
+.dl-icon{width:26px;height:26px;border-radius:6px;background:rgba(0,212,255,.15);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--accent);flex-shrink:0}
+
+/* ── PROGRESS ── */
+.progress-wrap{display:none;margin-top:.8rem;padding:.9rem;background:var(--surface2);border-radius:10px;border:1px solid var(--border)}
+.progress-wrap.visible{display:block}
+.progress-info{display:flex;justify-content:space-between;font-size:.78rem;margin-bottom:.6rem;color:var(--muted)}
+.progress-bar-bg{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-bar-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--accent3),var(--accent));transition:width .4s;box-shadow:0 0 8px var(--accent)}
+.progress-speed{font-size:.72rem;color:var(--muted);margin-top:.4rem;text-align:left;direction:ltr;font-family:'Space Mono',monospace}
+
+/* ── PLAYLIST ── */
+.playlist-wrap{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:1.2rem;margin-bottom:1.2rem}
+.bulk-quality-row{margin-bottom:1rem}
+.bulk-quality-row label{font-weight:700;display:block;margin-bottom:.6rem;font-size:.9rem}
+.quality-chips{display:flex;gap:.5rem;flex-wrap:wrap}
+.q-chip{padding:.35rem .9rem;border-radius:6px;font-size:.78rem;font-weight:600;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s;font-family:'Cairo',sans-serif}
+.q-chip.active{color:var(--accent);border-color:var(--accent);background:rgba(0,212,255,.08)}
+.select-row{display:flex;align-items:center;justify-content:space-between;padding:.7rem 1rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:.8rem;font-size:.85rem}
+.playlist-list{display:flex;flex-direction:column;gap:.4rem;max-height:420px;overflow-y:auto;padding:.1rem}
+.playlist-list::-webkit-scrollbar{width:4px}
+.playlist-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.pl-item{display:flex;align-items:center;gap:.8rem;padding:.65rem 1rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;transition:all .2s}
+.pl-item:hover{border-color:rgba(0,212,255,.25)}
+.pl-num{font-family:'Space Mono',monospace;font-size:.72rem;color:var(--muted);width:24px;text-align:center;flex-shrink:0}
+.pl-chk{width:18px;height:18px;border-radius:4px;border:1.5px solid var(--border);cursor:pointer;flex-shrink:0;accent-color:var(--accent)}
+.pl-info{flex:1;min-width:0}
+.pl-title{font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-dur{font-size:.7rem;color:var(--muted);font-family:'Space Mono',monospace}
+.pl-btn{background:transparent;border:1px solid var(--border);border-radius:6px;padding:.3rem .7rem;color:var(--muted);font-size:.75rem;cursor:pointer;transition:all .2s;white-space:nowrap;font-family:'Cairo',sans-serif;flex-shrink:0}
+.pl-btn:hover{color:var(--accent);border-color:var(--accent);background:rgba(0,212,255,.07)}
+.pl-btn.done{color:#00c851;border-color:#00c851}
+
+/* ── ERROR BOX ── */
+.error-box{background:rgba(255,61,113,.06);border:1px solid rgba(255,61,113,.3);border-radius:12px;padding:1.2rem 1.5rem;color:var(--accent2);font-size:.9rem;line-height:1.7;margin-bottom:1rem}
+.info-box{background:rgba(0,212,255,.05);border:1px solid rgba(0,212,255,.2);border-radius:12px;padding:1rem 1.5rem;font-size:.85rem;color:var(--muted);line-height:1.7;margin-bottom:1.2rem}
+.info-box strong{color:var(--accent)}
+
+/* ── STATS ── */
+.stats-bar{position:relative;z-index:5;display:flex;justify-content:center;gap:3rem;padding:2rem;flex-wrap:wrap;margin-bottom:2rem}
+.stat-item{text-align:center}
+.stat-val{font-family:'Space Mono',monospace;font-size:1.8rem;font-weight:700;color:var(--accent);display:block}
+.stat-lbl{color:var(--muted);font-size:.78rem;margin-top:.2rem}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.8rem 1.5rem;font-size:.85rem;z-index:999;transition:transform .3s;box-shadow:0 10px 40px rgba(0,0,0,.5);white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:var(--accent);color:var(--accent)}
+.toast.error{border-color:var(--accent2);color:var(--accent2)}
+
+.footer-note{text-align:center;color:var(--muted);font-size:.75rem;padding:2rem;border-top:1px solid var(--border);position:relative;z-index:5;line-height:1.8}
+
+@keyframes fadeDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+
+@media(max-width:600px){
+  nav{padding:1rem 1.2rem}
+  .hero{padding:3rem 1rem 2rem}
+  .thumb-wrap{width:100px;min-width:100px;height:60px}
+  .card-top{flex-direction:column}
+  .thumb-wrap{width:100%;height:160px}
+  .quality-grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Vid<span>Snatch</span></div>
+  <div class="nav-badge">مدعوم بـ yt-dlp</div>
+</nav>
+
+<div class="hero">
+  <div class="hero-tag">⚡ حقيقي · سريع · بدون حدود</div>
+  <h1>حمّل <span class="hl">أي فيديو</span><br>من الإنترنت</h1>
+  <p class="hero-sub">يوتيوب · تويتر · انستاغرام · فيسبوك · تيك توك · وأكثر من 1000 موقع</p>
+  <div class="platforms">
+    <div class="platform-pill"><div class="dot" style="background:#ff0000"></div>YouTube</div>
+    <div class="platform-pill"><div class="dot" style="background:#1da1f2"></div>Twitter / X</div>
+    <div class="platform-pill"><div class="dot" style="background:#e1306c"></div>Instagram</div>
+    <div class="platform-pill"><div class="dot" style="background:#1877f2"></div>Facebook</div>
+    <div class="platform-pill"><div class="dot" style="background:#111"></div>TikTok</div>
+    <div class="platform-pill"><div class="dot" style="background:#ff6900"></div>Reddit</div>
+    <div class="platform-pill"><div class="dot" style="background:#6441a5"></div>Twitch</div>
+    <div class="platform-pill"><div class="dot" style="background:#5af"></div>+1000</div>
+  </div>
+</div>
+
+<div class="input-card">
+  <div class="input-wrapper">
+    <div class="url-input-row">
+      <input type="text" class="url-input" id="urlInput"
+        placeholder="https://www.youtube.com/watch?v=..."
+        autocomplete="off" spellcheck="false">
+      <button class="paste-btn" onclick="pasteFromClipboard()">📋 لصق</button>
+    </div>
+    <button class="analyze-btn" onclick="analyzeURL()" id="analyzeBtn">
+      <span id="analyzeBtnText">🔍 تحليل الرابط</span>
+    </button>
+  </div>
+</div>
+
+<div id="loadingState" class="loading-state">
+  <div class="spinner-ring"></div>
+  <div class="loading-text" id="loadingText">جاري تحليل الرابط…</div>
+  <div class="loading-steps">
+    <div class="step" id="step1"><div class="step-dot"></div>كشف المنصة</div>
+    <div class="step" id="step2"><div class="step-dot"></div>جلب بيانات الفيديو</div>
+    <div class="step" id="step3"><div class="step-dot"></div>استخراج الجودات</div>
+  </div>
+</div>
+
+<div id="results" style="display:none"></div>
+
+<div class="stats-bar">
+  <div class="stat-item"><span class="stat-val">1000+</span><div class="stat-lbl">منصة مدعومة</div></div>
+  <div class="stat-item"><span class="stat-val" id="statDl">0</span><div class="stat-lbl">تحميل في الجلسة</div></div>
+  <div class="stat-item"><span class="stat-val">8K</span><div class="stat-lbl">أعلى جودة</div></div>
+  <div class="stat-item"><span class="stat-val">مجاني</span><div class="stat-lbl">دائماً</div></div>
+</div>
+
+<div class="footer-note">
+  <strong>تنبيه قانوني:</strong> مخصص للمحتوى الذي تملك حقوقه أو المرخّص للاستخدام الشخصي.<br>
+  احترم حقوق الملكية الفكرية وشروط كل منصة.<br>
+  © 2025 VidSnatch — Powered by yt-dlp
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────────────────
+// Change this to your server URL if deploying remotely
+const API = window.location.origin;
+
+// ── STATE ───────────────────────────────────────────────────────
+let dlCount = 0;
+let currentInfoData = null;
+let selectedBulkQuality = 'bestvideo+bestaudio/best';
+let selectedBulkAudio = false;
+
+// ── PLATFORM COLORS ─────────────────────────────────────────────
+const PLATFORM_COLORS = {
+  youtube:'#ff0000', twitter:'#1da1f2', instagram:'#e1306c',
+  facebook:'#1877f2', tiktok:'#010101', reddit:'#ff6900',
+  twitch:'#6441a5', vimeo:'#1ab7ea', dailymotion:'#0065d1',
+  default:'#00d4ff'
+};
+
+const PLATFORM_EMOJI = {
+  youtube:'▶️', twitter:'🐦', instagram:'📸', facebook:'👥',
+  tiktok:'🎵', reddit:'🤖', twitch:'🎮', vimeo:'🎬',
+  dailymotion:'📺', default:'🌐'
+};
+
+// ── HELPERS ─────────────────────────────────────────────────────
+function toast(msg, type='success') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `toast ${type} show`;
+  setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+function fmtDuration(s) {
+  if (!s) return '--:--';
+  s = Math.round(s);
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  if (h) return `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+  return `${m}:${String(sec).padStart(2,'0')}`;
+}
+
+function fmtCount(n) {
+  if (!n) return '?';
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(0)+'K';
+  return n;
+}
+
+async function pasteFromClipboard() {
+  try {
+    const text = await navigator.clipboard.readText();
+    document.getElementById('urlInput').value = text;
+    toast('✅ تم اللصق');
+  } catch {
+    toast('الصق الرابط يدوياً في الحقل', 'error');
+  }
+}
+
+function stepDone(id) { document.getElementById(id)?.classList.add('done'); }
+function resetSteps() { ['step1','step2','step3'].forEach(id => document.getElementById(id)?.classList.remove('done')); }
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ── ANALYZE ─────────────────────────────────────────────────────
+async function analyzeURL() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) { toast('⚠️ أدخل رابطاً أولاً', 'error'); return; }
+  if (!url.startsWith('http')) { toast('⚠️ الرابط يجب أن يبدأ بـ https://', 'error'); return; }
+
+  const btn = document.getElementById('analyzeBtn');
+  btn.disabled = true;
+  document.getElementById('analyzeBtnText').textContent = '⏳ جاري التحليل…';
+  document.getElementById('results').style.display = 'none';
+
+  const loading = document.getElementById('loadingState');
+  loading.classList.add('visible');
+  resetSteps();
+
+  // Animate steps while waiting
+  const t1 = setTimeout(() => stepDone('step1'), 500);
+  const t2 = setTimeout(() => stepDone('step2'), 1200);
+  const t3 = setTimeout(() => stepDone('step3'), 2200);
+
+  try {
+    const resp = await fetch(`${API}/api/info`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+    const data = await resp.json();
+
+    clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
+    ['step1','step2','step3'].forEach(stepDone);
+    await delay(400);
+
+    loading.classList.remove('visible');
+    btn.disabled = false;
+    document.getElementById('analyzeBtnText').textContent = '🔍 تحليل الرابط';
+
+    if (data.error) {
+      document.getElementById('results').style.display = 'block';
+      document.getElementById('results').innerHTML = `<div class="error-box">❌ ${data.error}</div>`;
+      return;
+    }
+
+    currentInfoData = data;
+    if (data.is_playlist) renderPlaylist(data, url);
+    else if (data.count > 1) renderMulti(data);
+    else renderSingle(data.entries[0]);
+
+    document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'});
+
+  } catch (err) {
+    clearTimeout(t1); clearTimeout(t2); clearTimeout(t3);
+    loading.classList.remove('visible');
+    btn.disabled = false;
+    document.getElementById('analyzeBtnText').textContent = '🔍 تحليل الرابط';
+    document.getElementById('results').style.display = 'block';
+    document.getElementById('results').innerHTML = `<div class="error-box">❌ تعذّر الاتصال بالخادم. تأكد أن السيرفر يعمل على المنفذ 5000.</div>`;
+  }
+}
+
+// ── RENDER SINGLE ────────────────────────────────────────────────
+function renderSingle(entry) {
+  const r = document.getElementById('results');
+  r.style.display = 'block';
+  r.innerHTML = `
+    <div class="result-header">
+      <div><div class="result-title">نتيجة التحليل</div>
+      <div class="result-meta">${PLATFORM_EMOJI[entry.extractor]||'🌐'} ${entry.extractor} — فيديو واحد</div></div>
+    </div>
+    ${renderCard(entry)}`;
+}
+
+// ── RENDER MULTI ─────────────────────────────────────────────────
+function renderMulti(data) {
+  const r = document.getElementById('results');
+  r.style.display = 'block';
+  r.innerHTML = `
+    <div class="result-header">
+      <div><div class="result-title">🗂️ ${data.count} فيديوهات في هذا المنشور</div>
+      <div class="result-meta">${data.entries[0]?.extractor||''} — منشور متعدد</div></div>
+    </div>
+    <div class="info-box"><strong>تم العثور على ${data.count} فيديوهات.</strong> يمكنك تحميل كل واحد على حدة.</div>
+    ${data.entries.map(e => renderCard(e)).join('')}`;
+}
+
+// ── RENDER PLAYLIST ───────────────────────────────────────────────
+function renderPlaylist(data, url) {
+  const entries = data.entries;
+  const r = document.getElementById('results');
+  r.style.display = 'block';
+
+  r.innerHTML = `
+    <div class="result-header">
+      <div><div class="result-title">📋 قائمة التشغيل — ${entries.length} فيديو</div>
+      <div class="result-meta">${entries[0]?.extractor||'YouTube'}</div></div>
+      <button class="download-all-btn" id="dlAllBtn" onclick="downloadCheckedPlaylist('${encodeURIComponent(url)}')">
+        ⬇️ تحميل المحدد
+      </button>
+    </div>
+
+    <div class="playlist-wrap">
+      <div class="bulk-quality-row">
+        <label>جودة التحميل الجماعي</label>
+        <div class="quality-chips">
+          <button class="q-chip active" onclick="setBulkQuality(this,'bestvideo[ext=mp4]+bestaudio/best','mp4',false)">أعلى جودة</button>
+          <button class="q-chip" onclick="setBulkQuality(this,'bestvideo[height<=1080][ext=mp4]+bestaudio/best','mp4',false)">1080p</button>
+          <button class="q-chip" onclick="setBulkQuality(this,'bestvideo[height<=720][ext=mp4]+bestaudio/best','mp4',false)">720p</button>
+          <button class="q-chip" onclick="setBulkQuality(this,'bestvideo[height<=480]+bestaudio/best','mp4',false)">480p</button>
+          <button class="q-chip" onclick="setBulkQuality(this,'bestaudio','mp3',true)">🎵 MP3</button>
+        </div>
+      </div>
+
+      <div class="select-row">
+        <div style="display:flex;align-items:center;gap:.7rem;font-weight:600">
+          <input type="checkbox" class="pl-chk" id="chkAll" checked onchange="toggleAll(this)">
+          تحديد الكل (${entries.length})
+        </div>
+        <span style="color:var(--muted);font-size:.8rem"><span id="selCount">${entries.length}</span> محدد</span>
+      </div>
+
+      <div class="playlist-list" id="plList">
+        ${entries.map((e,i) => `
+          <div class="pl-item" id="pli_${i}">
+            <span class="pl-num">${String(i+1).padStart(2,'0')}</span>
+            <input type="checkbox" class="pl-chk" checked data-url="${escHtml(e.webpage_url)}" onchange="updateSelCount()">
+            <div class="pl-info">
+              <div class="pl-title" title="${escHtml(e.title)}">${escHtml(e.title)}</div>
+              <div class="pl-dur">${fmtDuration(e.duration)}</div>
+            </div>
+            <button class="pl-btn" id="plbtn_${i}" onclick="downloadPlaylistItem('${encodeURIComponent(e.webpage_url)}', ${i})">⬇️</button>
+          </div>
+        `).join('')}
+      </div>
+    </div>`;
+}
+
+function setBulkQuality(btn, fmt, ext, audio) {
+  document.querySelectorAll('.q-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedBulkQuality = fmt;
+  selectedBulkAudio = audio;
+}
+
+function toggleAll(chk) {
+  document.querySelectorAll('#plList input[type=checkbox]').forEach(c => c.checked = chk.checked);
+  updateSelCount();
+}
+
+function updateSelCount() {
+  const total = document.querySelectorAll('#plList input[type=checkbox]').length;
+  const checked = document.querySelectorAll('#plList input[type=checkbox]:checked').length;
+  document.getElementById('selCount').textContent = checked;
+  document.getElementById('chkAll').checked = checked === total;
+}
+
+// ── RENDER CARD ───────────────────────────────────────────────────
+function renderCard(entry) {
+  const color = PLATFORM_COLORS[entry.extractor] || PLATFORM_COLORS.default;
+  const emoji = PLATFORM_EMOJI[entry.extractor] || PLATFORM_EMOJI.default;
+  const videoFmts = (entry.formats||[]).filter(f => f.type==='video');
+  const audioFmts = (entry.formats||[]).filter(f => f.type==='audio');
+
+  return `
+  <div class="video-card" id="card_${entry.id}">
+    <div class="card-top">
+      <div class="thumb-wrap">
+        ${entry.thumbnail
+          ? `<img src="${escHtml(entry.thumbnail)}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+          : ''}
+        <div class="thumb-placeholder" style="${entry.thumbnail?'display:none':''}">🎬</div>
+        ${entry.duration ? `<div class="duration-badge">${fmtDuration(entry.duration)}</div>` : ''}
+      </div>
+      <div class="card-info">
+        <div class="video-title">${escHtml(entry.title)}</div>
+        <div class="video-stats">
+          ${entry.view_count ? `<span>👁️ ${fmtCount(entry.view_count)}</span>` : ''}
+          ${entry.duration   ? `<span>⏱️ ${fmtDuration(entry.duration)}</span>` : ''}
+          ${entry.uploader   ? `<span>👤 ${escHtml(entry.uploader)}</span>` : ''}
+        </div>
+        <span class="platform-tag" style="background:${color}22;color:${color};border:1px solid ${color}44">
+          ${emoji} ${entry.extractor}
+        </span>
+      </div>
+    </div>
+    <div class="formats-section">
+      <div class="formats-tabs">
+        <button class="fmt-tab active" onclick="switchFmtTab(this,'video','${entry.id}')">🎬 فيديو</button>
+        <button class="fmt-tab" onclick="switchFmtTab(this,'audio','${entry.id}')">🎵 صوت فقط</button>
+      </div>
+      <div id="fmtGrid_${entry.id}">
+        ${renderFmtGrid(videoFmts, entry.id, entry.webpage_url, false)}
+      </div>
+      <div class="progress-wrap" id="prog_${entry.id}">
+        <div class="progress-info">
+          <span id="progLabel_${entry.id}">جاري التحميل…</span>
+          <span id="progPct_${entry.id}">0%</span>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progFill_${entry.id}" style="width:0%"></div>
+        </div>
+        <div class="progress-speed" id="progSpeed_${entry.id}"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderFmtGrid(fmts, vidId, url, audioOnly) {
+  if (!fmts.length) return '<div style="color:var(--muted);font-size:.85rem;padding:.5rem">لا توجد صيغ متاحة</div>';
+  return `<div class="quality-grid">
+    ${fmts.map(f => `
+      <button class="quality-btn"
+        onclick="startDownload('${escHtml(url)}','${escHtml(vidId)}','${escHtml(f.id)}','${escHtml(f.ext)}',${audioOnly})">
+        <div>
+          <div class="q-label">${escHtml(f.label)}</div>
+          <div class="q-size">${f.size_mb ? `~${f.size_mb} MB · ` : ''}${f.ext}</div>
+        </div>
+        <div class="dl-icon">⬇</div>
+      </button>
+    `).join('')}
+  </div>`;
+}
+
+function switchFmtTab(btn, type, vidId) {
+  btn.closest('.formats-tabs').querySelectorAll('.fmt-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  const entry = currentInfoData?.entries?.find(e => e.id === vidId);
+  if (!entry) return;
+  const fmts = type==='audio'
+    ? entry.formats.filter(f=>f.type==='audio')
+    : entry.formats.filter(f=>f.type==='video');
+  document.getElementById(`fmtGrid_${vidId}`).innerHTML =
+    renderFmtGrid(fmts, vidId, entry.webpage_url, type==='audio');
+}
+
+// ── DOWNLOAD ─────────────────────────────────────────────────────
+async function startDownload(url, vidId, fmtId, ext, audioOnly) {
+  const progWrap  = document.getElementById(`prog_${vidId}`);
+  const fill      = document.getElementById(`progFill_${vidId}`);
+  const label     = document.getElementById(`progLabel_${vidId}`);
+  const pct       = document.getElementById(`progPct_${vidId}`);
+  const speed     = document.getElementById(`progSpeed_${vidId}`);
+
+  progWrap.classList.add('visible');
+  label.textContent = 'جاري إرسال الطلب…';
+  fill.style.width = '0%';
+  pct.textContent = '0%';
+  speed.textContent = '';
+
+  try {
+    const resp = await fetch(`${API}/api/download`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url, format_id: fmtId, audio_only: audioOnly, ext})
+    });
+    const {job_id, error} = await resp.json();
+    if (error) { label.textContent = '❌ ' + error; return; }
+
+    // Poll status
+    label.textContent = 'جاري التحميل من المصدر…';
+    await pollJob(job_id, fill, label, pct, speed);
+
+    // Trigger browser download
+    const a = document.createElement('a');
+    a.href = `${API}/api/file/${job_id}`;
+    a.click();
+
+    dlCount++;
+    document.getElementById('statDl').textContent = dlCount;
+    toast('✅ اكتمل التحميل — سيبدأ حفظ الملف');
+
+    setTimeout(() => {
+      fill.style.background = '';
+      fill.style.width = '0%';
+      pct.textContent = '0%';
+      label.textContent = 'جاري التحميل…';
+      speed.textContent = '';
+      progWrap.classList.remove('visible');
+    }, 5000);
+
+  } catch (err) {
+    label.textContent = '❌ خطأ في الاتصال';
+    toast('❌ تعذّر الاتصال بالخادم', 'error');
+  }
+}
+
+async function pollJob(jobId, fill, label, pct, speed) {
+  while (true) {
+    await delay(800);
+    try {
+      const r = await fetch(`${API}/api/status/${jobId}`);
+      const job = await r.json();
+
+      fill.style.width = job.progress + '%';
+      pct.textContent = Math.round(job.progress) + '%';
+      if (job.speed) speed.textContent = `🚀 ${job.speed}  ⏱️ ETA ${job.eta||'?'}`;
+
+      if (job.status === 'done') {
+        fill.style.background = 'linear-gradient(90deg,#00c851,#00e676)';
+        label.textContent = '✅ اكتمل التحميل!';
+        pct.textContent = '100%';
+        return;
+      }
+      if (job.status === 'error') {
+        label.textContent = '❌ ' + (job.error || 'فشل التحميل');
+        throw new Error(job.error);
+      }
+    } catch (e) {
+      if (e.message && e.message !== 'فشل التحميل') throw e;
+      label.textContent = '❌ ' + e.message;
+      return;
+    }
+  }
+}
+
+// ── PLAYLIST ITEM DOWNLOAD ────────────────────────────────────────
+async function downloadPlaylistItem(encodedUrl, idx) {
+  const url = decodeURIComponent(encodedUrl);
+  const btn = document.getElementById(`plbtn_${idx}`);
+  btn.textContent = '⏳…';
+  btn.disabled = true;
+
+  try {
+    const resp = await fetch(`${API}/api/download`, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({url, format_id: selectedBulkQuality, audio_only: selectedBulkAudio})
+    });
+    const {job_id, error} = await resp.json();
+    if (error) { btn.textContent = '❌'; btn.disabled=false; toast(error,'error'); return; }
+
+    // Wait for completion
+    while (true) {
+      await delay(1000);
+      const r = await fetch(`${API}/api/status/${job_id}`);
+      const job = await r.json();
+      if (job.status === 'done') {
+        const a = document.createElement('a');
+        a.href = `${API}/api/file/${job_id}`;
+        a.click();
+        btn.textContent = '✅';
+        btn.classList.add('done');
+        dlCount++; document.getElementById('statDl').textContent = dlCount;
+        break;
+      }
+      if (job.status === 'error') { btn.textContent = '❌'; btn.disabled=false; toast(job.error,'error'); break; }
+      btn.textContent = Math.round(job.progress)+'%';
+    }
+  } catch {
+    btn.textContent = '❌'; btn.disabled=false;
+  }
+}
+
+async function downloadCheckedPlaylist(encodedUrl) {
+  const checks = [...document.querySelectorAll('#plList input[type=checkbox]:checked')];
+  if (!checks.length) { toast('⚠️ لم تحدد أي فيديو', 'error'); return; }
+
+  const dlAllBtn = document.getElementById('dlAllBtn');
+  dlAllBtn.disabled = true;
+  dlAllBtn.textContent = `⏳ تحميل ${checks.length} فيديو…`;
+
+  let done = 0;
+  for (const chk of checks) {
+    const url = chk.dataset.url;
+    const idx = [...document.querySelectorAll('#plList input')].indexOf(chk);
+    await downloadPlaylistItem(encodeURIComponent(url), idx);
+    done++;
+    dlAllBtn.textContent = `⏳ ${done}/${checks.length}…`;
+    await delay(500);
+  }
+
+  dlAllBtn.disabled = false;
+  dlAllBtn.textContent = `✅ تم تحميل ${done} فيديو`;
+  toast(`✅ اكتمل تحميل ${done} فيديو`);
+}
+
+// ── ESCAPE HTML ───────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') analyzeURL();
+});
+</script>
+</body>
+</html>
