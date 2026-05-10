@@ -347,7 +347,7 @@ async function analyzeURL() {
     btn.disabled = false;
     document.getElementById('analyzeBtnText').textContent = '🔍 تحليل الرابط';
     document.getElementById('results').style.display = 'block';
-    document.getElementById('results').innerHTML = `<div class="error-box">❌ تعذّر الاتصال بالخادم. تأكد أن السيرفر يعمل على المنفذ 5000.</div>`;
+    document.getElementById('results').innerHTML = `<div class="error-box">❌ خطأ: ${err.message}<br>API: ${API}</div>`;
   }
 }
 
